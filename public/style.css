@@ -1052,3 +1052,47 @@ body {
   0% { opacity: 1; transform: translateY(0) scale(1); }
   100% { opacity: 0; transform: translateY(-60px) scale(1.2); }
 }
+
+
+/* Raj character avatars — illustrated game mascot replacing the old CSS smiley */
+.character-img {
+  width: 190px;
+  height: 228px;
+  border-radius: 0;
+  background: radial-gradient(ellipse at 50% 65%, rgba(245,158,11,.2), transparent 68%);
+  overflow: visible;
+  filter: drop-shadow(0 12px 18px rgba(0,0,0,.28));
+}
+.character-img::before, .character-img::after { content: none !important; display: none !important; }
+.character-img .avatar-art { width: 100%; height: 100%; overflow: visible; animation: raj-avatar-float 3.8s ease-in-out infinite; }
+.character-img.large { width: 172px; height: 198px; }
+.avatar-circle {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(circle at 35% 25%, #ffe7a3, #a85d18 78%);
+  border: 2px solid #ffd66b;
+  box-shadow: 0 0 14px rgba(245,158,11,.28);
+}
+.avatar-circle .avatar-art { width: 145%; height: 145%; margin-top: 8px; }
+.level-avatar {
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 35% 20%, #fff0b0, #a85d18 78%);
+  border: 2px solid rgba(255,214,107,.8);
+}
+.level-avatar .avatar-art { width: 150%; height: 150%; margin-top: 7px; }
+.character.tapped .character-img .avatar-art { transform: scale(.94); }
+@keyframes raj-avatar-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.character-img[data-level="bronze"] .avatar-art, .level-avatar.bronze .avatar-art { filter: sepia(.18) saturate(1.1); }
+.character-img[data-level="silver"] .avatar-art, .level-avatar.silver .avatar-art { filter: grayscale(.55) brightness(1.12); }
+.character-img[data-level="gold"] .avatar-art, .level-avatar.gold .avatar-art { filter: sepia(.45) saturate(1.45); }
+.character-img[data-level="platinum"] .avatar-art, .level-avatar.platinum .avatar-art { filter: hue-rotate(145deg) saturate(.8); }
+.character-img[data-level="diamond"] .avatar-art, .level-avatar.diamond .avatar-art { filter: hue-rotate(175deg) saturate(1.25) brightness(1.12); }
+.character-img[data-level="master"] .avatar-art, .level-avatar.master .avatar-art { filter: hue-rotate(225deg) saturate(1.25); }
+.character-img[data-level="legend"] .avatar-art, .level-avatar.legend .avatar-art { filter: hue-rotate(285deg) saturate(1.5) brightness(1.1); }
