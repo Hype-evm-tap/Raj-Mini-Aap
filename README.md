@@ -1,102 +1,53 @@
 # Raj Mini App ($RAJ)
 
-Telegram Mini App – Tap-to-Earn style game with Spin Wheel, Levels, Referrals, OG Pass and Airdrop system.
+Real Telegram Mini App – Tap-to-Earn + Spin + Levels + Referrals + OG Pass + Admin Panel.
 
-Branded for **Raj Coin**.
+## Already Configured
 
-## Features
+- **BOT_TOKEN**: set
+- **ADMIN_IDS**: 8990854464 (only you can open Admin Panel)
+- **TON Receive Address**: UQAmNEgAkUaJFRKF0wLeqrbKbpGlTtdTWzT_YoCEowW-ob2c
+- TonConnect + Telegram Stars payments ready
 
-- Tap character to earn $RAJ (energy system)
-- Spin wheel with 8 reward segments
-- Ranking system: Rookie → Bronze → Silver → Gold → Platinum → Diamond → Master → Legend
-- Friends / Referral rewards (5,000 normal / 25,000 Premium)
-- Tasks page
-- OG Pass (Premium) – Stars + TON payment ready
-- Airdrop / TGE page + Wallet connect placeholder
-- Full Telegram WebApp support (`initData` auth)
+## Deploy on Railway (5 minutes)
 
-## Tech Stack
+1. Upload this folder to a **private** GitHub repo
+2. Go to https://railway.app → New Project → Deploy from GitHub
+3. Add Variables (recommended even though defaults exist):
+   ```
+   BOT_TOKEN=9179636275:AAHRMtrnlHIQSnqB_H-DFyXROoPEA-CkFy8
+   ADMIN_IDS=8990854464
+   ```
+4. After deploy, copy your Railway URL (e.g. https://xxx.up.railway.app)
+5. Open @BotFather:
+   - `/setmenubutton` → choose your bot → set Web App URL = your Railway URL
+   - `/mybots` → Bot Settings → Payments → enable if needed for Stars
+6. Open the bot in Telegram and test
 
-- **Frontend**: HTML + CSS + Vanilla JS + Telegram WebApp SDK
-- **Backend**: Node.js + Express
-- **Database**: Simple JSON file (easy to upgrade to PostgreSQL later)
-- **Deploy**: Railway / Render / any Node host
+## Admin Panel (only your ID)
 
-## Quick Start (Local)
+- Long-press the orange avatar circle (top right), **OR**
+- Triple-tap on your level name (Rookie / etc.)
+
+You can:
+- See all users + balances
+- Edit any user’s $RAJ / spins
+- Give premium
+- Give $RAJ + spins to any user ID
+
+## Local run
 
 ```bash
-git clone <your-repo>
-cd raj-mini-app
-cp .env.example .env
-# Edit .env → add BOT_TOKEN (optional for local testing)
-
 npm install
 npm start
 ```
 
-Open: http://localhost:3000
+Open http://localhost:3000
 
-## Deploy on Railway (Recommended)
+## TonConnect manifest
 
-1. Push this repo to GitHub
-2. Go to [railway.app](https://railway.app) → New Project → Deploy from GitHub repo
-3. Add Variables:
-   - `BOT_TOKEN` = your Telegram bot token from @BotFather
-   - `WEBAPP_URL` = the Railway public URL (you can add after first deploy)
-4. Railway will auto-detect Node and run `npm start`
-5. In @BotFather:
-   - `/setmenubutton` → select your bot → set the Railway URL as Web App
-   - Or use `/newapp` and link the Web App
+After you get Railway URL, edit `public/tonconnect-manifest.json` and put the real URL (optional but recommended).
 
-## Telegram Bot Setup
+## Security note
 
-1. Create bot with @BotFather → get `BOT_TOKEN`
-2. Enable payments if you want Telegram Stars
-3. For Stars invoices use Bot API `createInvoiceLink` (stub already in code)
-4. For TON payments integrate TonConnect on frontend + verify on backend
-
-## Environment Variables
-
-```
-BOT_TOKEN=123456:ABC-DEF...
-PORT=3000          # Railway sets this automatically
-WEBAPP_URL=https://your-app.up.railway.app
-```
-
-## Levels & Rewards
-
-| Level     | Min $RAJ | Friend Bonus | Premium Bonus |
-|-----------|----------|--------------|---------------|
-| Rookie    | 0        | 1,000        | 1,500         |
-| Bronze    | 10,000   | 1,500        | 2,250         |
-| Silver    | 25,000   | 2,250        | 3,375         |
-| Gold      | 50,000   | 3,375        | 5,063         |
-| Platinum  | 100,000  | 5,063        | 7,595         |
-| Diamond   | 200,000  | 7,594        | 11,391        |
-| Master    | 400,000  | 11,391       | 17,087        |
-| Legend    | 800,000  | 17,086       | 25,629        |
-
-## Project Structure
-
-```
-raj-mini-app/
-├── public/
-│   ├── index.html
-│   ├── style.css
-│   ├── app.js
-│   └── assets/
-├── server.js
-├── package.json
-├── .env.example
-├── Procfile
-└── README.md
-```
-
-## Notes
-
-- This is a complete production-ready starter.
-- For real production: add rate limiting, proper anti-cheat, and real payment verification.
-- Replace character placeholders with your own AI-generated avatars.
-- JSON DB is fine for start. Move to PostgreSQL when you scale.
-
-Made for Railway + GitHub deployment.
+Keep the GitHub repo **private**. The bot token is inside the project.

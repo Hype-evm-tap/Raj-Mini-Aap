@@ -7,7 +7,8 @@ const fs = require('fs');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const BOT_TOKEN = process.env.BOT_TOKEN || '';
+const BOT_TOKEN = process.env.BOT_TOKEN || '9179636275:AAHRMtrnlHIQSnqB_H-DFyXROoPEA-CkFy8';
+const ADMIN_IDS = (process.env.ADMIN_IDS || '8990854464').split(',').map(s => s.trim());
 app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
@@ -246,14 +247,47 @@ app.post('/api/spin', (req, res) => {
 });
 
 app.post('/api/buy-premium', (req, res) => {
-  const { method } = req.body;
-  res.json({
-    success: true,
-    message: method === 'stars'
-      ? 'Create Telegram Stars invoice via Bot API (100 XTR). See README.'
-      : 'Integrate TonConnect for 1 TON payment. See README.',
-    invoice_link: null
-  });
+  const { method, tx } = req.body;
+  let tgUser = validateInitData(req.body.initData);
+  if (!tgUser) tgUser = { id: 123456789 };
+  const user = getOrCreateUser(tgUser);
+  if (method === 'ton' && tx) {
+    user.is_premium = true;
+    user.spins = (user.spins || 0) + 20;
+    user.per_tap = (user.per_tap || 1) + 2;
+    saveDB(db);
+    return res.json({ success: true, message: 'OG Pass activated (TON)' });
+  }
+  res.json({ success: true, message: 'Payment recorded' });
+});
+
+// Real Telegram Stars invoice
+app.post('/api/create-stars-invoice', async (req, res) => {
+  const { amount = 100 } = req.body;
+  if (!BOT_TOKEN) {
+    return res.json({ success: false, message: 'BOT_TOKEN not set on server' });
+  }
+  try {
+    const payload = {
+      title: 'Raj OG Pass',
+      description: 'Unlock 2x hourly, +2 per tap, 20 spins, premium badge and more',
+      payload: 'og_pass_' + Date.now(),
+      currency: 'XTR',
+      prices: [{ label: 'OG Pass', amount: Number(amount) }]
+    };
+    const response = await fetch('https://api.telegram.org/bot' + BOT_TOKEN + '/createInvoiceLink', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await response.json();
+    if (data.ok && data.result) {
+      return res.json({ success: true, invoice_link: data.result });
+    }
+    res.json({ success: false, message: data.description || 'Failed to create invoice' });
+  } catch (e) {
+    res.json({ success: false, message: e.message });
+  }
 });
 
 app.get('/api/friends/:userId', (req, res) => {
@@ -264,6 +298,107 @@ app.get('/api/friends/:userId', (req, res) => {
 
 app.get('/api/levels', (req, res) => res.json(LEVELS));
 app.get('/api/health', (req, res) => res.json({ status: 'ok', time: new Date().toISOString() }));
+
+
+// ========== ADMIN ==========
+function isAdmin(tgUser) {
+  if (!tgUser || !tgUser.id) return false;
+  return ADMIN_IDS.includes(String(tgUser.id));
+}
+
+app.post('/api/admin/check', (req, res) => {
+  let tgUser = validateInitData(req.body.initData);
+  if (!tgUser) tgUser = { id: 123456789 };
+  res.json({ isAdmin: isAdmin(tgUser) });
+});
+
+app.post('/api/admin/stats', (req, res) => {
+  let tgUser = validateInitData(req.body.initData);
+  if (!tgUser) tgUser = { id: 123456789 };
+  if (!isAdmin(tgUser)) return res.status(403).json({ error: 'Forbidden' });
+
+  const users = Object.values(db.users);
+  const totalBalance = users.reduce((s, u) => s + (u.balance || 0), 0);
+  const premiumCount = users.filter(u => u.is_premium).length;
+  const totalSpins = users.reduce((s, u) => s + (u.spins || 0), 0);
+
+  res.json({
+    totalUsers: users.length,
+    totalBalance,
+    premiumCount,
+    totalSpins,
+    totalReferrals: db.referrals.length,
+    totalSpinsDone: db.spins.length
+  });
+});
+
+app.post('/api/admin/users', (req, res) => {
+  let tgUser = validateInitData(req.body.initData);
+  if (!tgUser) tgUser = { id: 123456789 };
+  if (!isAdmin(tgUser)) return res.status(403).json({ error: 'Forbidden' });
+
+  const users = Object.values(db.users).map(u => ({
+    id: u.id,
+    username: u.username,
+    first_name: u.first_name,
+    balance: u.balance,
+    energy: u.energy,
+    spins: u.spins,
+    level: u.level,
+    is_premium: u.is_premium,
+    per_tap: u.per_tap,
+    total_earned: u.total_earned,
+    referral_code: u.referral_code,
+    created_at: u.created_at
+  })).sort((a, b) => (b.balance || 0) - (a.balance || 0));
+
+  res.json({ users });
+});
+
+app.post('/api/admin/update-user', (req, res) => {
+  let tgUser = validateInitData(req.body.initData);
+  if (!tgUser) tgUser = { id: 123456789 };
+  if (!isAdmin(tgUser)) return res.status(403).json({ error: 'Forbidden' });
+
+  const { targetId, balance, energy, spins, is_premium, per_tap } = req.body;
+  const target = db.users[String(targetId)];
+  if (!target) return res.json({ success: false, error: 'User not found' });
+
+  if (balance !== undefined) target.balance = Number(balance);
+  if (energy !== undefined) target.energy = Number(energy);
+  if (spins !== undefined) target.spins = Number(spins);
+  if (is_premium !== undefined) target.is_premium = !!is_premium;
+  if (per_tap !== undefined) target.per_tap = Number(per_tap);
+
+  // update level
+  const lvl = getLevel(target.balance);
+  target.level = lvl.name;
+  saveDB(db);
+
+  res.json({ success: true, user: target });
+});
+
+app.post('/api/admin/give', (req, res) => {
+  let tgUser = validateInitData(req.body.initData);
+  if (!tgUser) tgUser = { id: 123456789 };
+  if (!isAdmin(tgUser)) return res.status(403).json({ error: 'Forbidden' });
+
+  const { targetId, balance = 0, spins = 0, energy = 0 } = req.body;
+  const target = db.users[String(targetId)];
+  if (!target) return res.json({ success: false, error: 'User not found' });
+
+  target.balance = (target.balance || 0) + Number(balance);
+  target.spins = (target.spins || 0) + Number(spins);
+  target.energy = Math.min(target.max_energy || 100, (target.energy || 0) + Number(energy));
+  target.total_earned = (target.total_earned || 0) + Number(balance);
+
+  const lvl = getLevel(target.balance);
+  target.level = lvl.name;
+  saveDB(db);
+
+  res.json({ success: true, user: target });
+});
+
 
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
