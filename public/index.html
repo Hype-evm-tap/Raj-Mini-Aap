@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Raj Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Header -->
+    <header class="header">
+      <div class="player-info">
+        <div class="player-name">Player</div>
+        <div class="player-level" id="player-level">Rookie</div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="btn-sound" title="Sound">🔊</button>
+        <button class="icon-btn" id="btn-wallet" title="Wallet">💳</button>
+        <div class="avatar-circle"></div>
+      </div>
+    </header>
+
+    <!-- Progress bar -->
+    <div class="xp-bar">
+      <div class="xp-fill" id="xp-fill"></div>
+    </div>
+
+    <!-- Main content screens -->
+    <main id="screens">
+      <!-- HOME SCREEN -->
+      <section class="screen active" id="screen-home">
+        <div class="stats-row">
+          <div class="stat-box">
+            <div class="stat-label">PER TAP</div>
+            <div class="stat-value" id="per-tap">1</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">PER HOUR</div>
+            <div class="stat-value" id="per-hour">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">TO LVL UP</div>
+            <div class="stat-value" id="to-lvl">10,000</div>
+          </div>
+        </div>
+
+        <div class="balance-display">
+          <div class="coin-icon"></div>
+          <span id="balance">0</span>
+        </div>
+
+        <div class="character-area">
+          <div class="side-icons">
+            <div class="side-item" data-action="daily">
+              <div class="side-icon calendar"></div>
+              <span>Day 1</span>
+            </div>
+            <div class="side-item" data-action="ogpass">
+              <div class="side-icon og"></div>
+              <span>OG Pass</span>
+            </div>
+            <div class="side-item" data-action="spin">
+              <div class="side-icon spin-icon"></div>
+              <span>Spin <span id="spin-count" class="badge">1</span></span>
+            </div>
+          </div>
+
+          <div class="character" id="character">
+            <div class="character-img"></div>
+            <div class="speech-bubble" id="speech">Tap like nobody is watching.</div>
+          </div>
+        </div>
+
+        <div class="energy-row">
+          <div class="energy-bar">
+            <div class="energy-fill" id="energy-fill"></div>
+          </div>
+          <div class="energy-text"><span id="energy">100</span>/<span id="max-energy">100</span></div>
+          <button class="upgrade-btn" id="btn-upgrade">Upgrade</button>
+        </div>
+
+        <div class="error-toast" id="error-toast" style="display:none;">
+          <span class="error-icon">!</span>
+          <span id="error-msg">Can't connect right now. Please try again in a moment. (NET)</span>
+        </div>
+      </section>
+
+      <!-- SPIN SCREEN -->
+      <section class="screen" id="screen-spin">
+        <div class="balance-display small">
+          <div class="coin-icon"></div>
+          <span id="spin-balance">0</span>
+        </div>
+
+        <div class="wheel-container">
+          <div class="wheel-pointer"></div>
+          <div class="wheel" id="wheel">
+            <div class="segment seg-1" data-id="x"><div class="seg-icon x-icon"></div></div>
+            <div class="segment seg-2" data-id="battery"><div class="seg-icon battery-icon"></div></div>
+            <div class="segment seg-3" data-id="hand"><div class="seg-icon hand-icon"></div></div>
+            <div class="segment seg-4" data-id="watch"><div class="seg-icon watch-icon"></div></div>
+            <div class="segment seg-5" data-id="lightning"><div class="seg-icon lightning-icon"></div></div>
+            <div class="segment seg-6" data-id="coin"><div class="seg-icon coin-icon"></div></div>
+            <div class="segment seg-7" data-id="wheel"><div class="seg-icon wheel-icon"></div></div>
+            <div class="segment seg-8" data-id="premium"><div class="seg-icon premium-icon"></div></div>
+          </div>
+          <div class="wheel-center"></div>
+        </div>
+
+        <div class="spin-controls">
+          <div class="ticket-box">
+            <span class="ticket-icon"></span>
+            <span id="tickets">0</span>
+            <button class="plus-btn" id="buy-spin">+</button>
+          </div>
+          <button class="info-btn" id="spin-info">Info</button>
+        </div>
+      </section>
+
+      <!-- FRIENDS SCREEN -->
+      <section class="screen" id="screen-friends">
+        <div class="friends-header">
+          <div class="friends-earned">
+            Your friends have earned you
+            <div class="balance-display small">
+              <div class="coin-icon"></div>
+              <span id="friends-total">0 $RAJ</span>
+            </div>
+          </div>
+          <button class="collect-btn" id="collect-friends">Collect</button>
+        </div>
+
+        <div class="invite-cards">
+          <div class="invite-card">
+            <div class="gift-icon"></div>
+            <div>
+              <div class="invite-title">Invite a friend</div>
+              <div class="invite-reward"><span class="coin-icon tiny"></span> 5,000</div>
+            </div>
+          </div>
+          <div class="invite-card">
+            <div class="gift-icon premium"></div>
+            <div>
+              <div class="invite-title">Invite a friend with TG Premium</div>
+              <div class="invite-reward"><span class="coin-icon tiny"></span> 25,000</div>
+            </div>
+          </div>
+        </div>
+
+        <button class="invite-btn" id="invite-btn">Invite a friend →</button>
+
+        <div class="tabs">
+          <button class="tab active" data-tab="bonuses">Bonuses</button>
+          <button class="tab" data-tab="friends-list">Friends</button>
+        </div>
+
+        <div class="levels-list" id="friends-levels">
+          <!-- filled by JS -->
+        </div>
+      </section>
+
+      <!-- TASKS SCREEN -->
+      <section class="screen" id="screen-tasks">
+        <div class="adv-pass-banner">
+          <span>Advantaged OG Pass</span>
+          <button class="more-btn">More →</button>
+        </div>
+        <div class="tabs">
+          <button class="tab active">Tasks</button>
+          <button class="tab">Completed</button>
+        </div>
+        <div class="tasks-empty">
+          <p>Complete tasks to earn more $RAJ</p>
+          <p class="muted">Tasks will appear here soon.</p>
+        </div>
+      </section>
+
+      <!-- RANK SCREEN -->
+      <section class="screen" id="screen-rank">
+        <div class="rank-character">
+          <div class="character-img large"></div>
+          <div class="rank-name" id="rank-name">Rookie</div>
+        </div>
+        <div class="adv-pass-banner">
+          <span>Advantaged OG Pass</span>
+          <button class="more-btn">More →</button>
+        </div>
+        <div class="tabs">
+          <button class="tab active" data-rank="total">Total $RAJ</button>
+          <button class="tab" data-rank="hourly">Hourly $RAJ</button>
+          <button class="tab" data-rank="friends">Total Friends</button>
+        </div>
+        <div class="rank-list" id="rank-list">
+          <!-- levels will be injected -->
+        </div>
+      </section>
+
+      <!-- AIRDROP SCREEN -->
+      <section class="screen" id="screen-airdrop">
+        <div class="airdrop-content">
+          <div class="airdrop-label">AIRDROP</div>
+          <h1>TGE is coming</h1>
+          <p>Keep accumulating $RAJ. The Token Generation Event (TGE) will be announced in our official channel — you'll then be able to convert your $RAJ balance into the real token.</p>
+          <button class="connect-wallet-btn" id="connect-wallet">Connect wallet</button>
+          <div class="roadmap-title">Level roadmap</div>
+        </div>
+      </section>
+
+      <!-- OG PASS MODAL -->
+      <div class="modal" id="modal-ogpass">
+        <div class="modal-content">
+          <div class="og-banner">
+            <div class="og-character"></div>
+          </div>
+          <h2>OG Pass</h2>
+          <p class="og-desc">Unlock 2x hourly income, +10% task rewards, +1 daily energy refill, a premium badge, 20 wheel spins and a +2 per tap bonus.</p>
+          <div class="pay-label">CHOOSE HOW TO PAY</div>
+          <div class="pay-buttons">
+            <button class="pay-btn ton" id="pay-ton">1 TON</button>
+            <button class="pay-btn stars" id="pay-stars">★ 100 Stars</button>
+          </div>
+          <button class="close-modal" id="close-ogpass">✕</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-screen="home">
+        <div class="nav-icon home"></div>
+        <span>Home</span>
+      </button>
+      <button class="nav-item" data-screen="shop">
+        <div class="nav-icon shop"></div>
+        <span>Shop</span>
+      </button>
+      <button class="nav-item center" data-screen="spin">
+        <div class="nav-icon spin-nav"></div>
+        <span>Spin</span>
+      </button>
+      <button class="nav-item" data-screen="friends">
+        <div class="nav-icon friends"></div>
+        <span>Friends</span>
+      </button>
+      <button class="nav-item" data-screen="tasks">
+        <div class="nav-icon tasks"></div>
+        <span>Tasks</span>
+      </button>
+      <button class="nav-item" data-screen="rank">
+        <div class="nav-icon rank"></div>
+        <span>Rank</span>
+      </button>
+    </nav>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
