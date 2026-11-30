@@ -7,25 +7,22 @@
     tg.setBackgroundColor('#0b0a1f');
   }
 
+  // ========== CONFIG (OWNER SETTINGS) ==========
+  const OWNER_TON_ADDRESS = 'UQAmNEgAkUaJFRKF0wLeqrbKbpGlTtdTWzT_YoCEowW-ob2c';
+  const OG_PASS_TON_AMOUNT = '1000000000'; // 1 TON in nanotons
+  const OG_PASS_STARS = 100;
+
   // State
   let user = null;
   let isSpinning = false;
   let tapQueue = 0;
   let tapTimer = null;
+  let tonConnectUI = null;
+  let connectedWallet = null;
 
   // DOM
   const $ = (sel) => document.querySelector(sel);
-  const $ = (sel) => document.querySelectorAll(sel);
-
-  // Original Raj game character artwork; recoloured by player level.
-  const avatarMarkup = "<svg class=\"avatar-art\" viewBox=\"0 0 220 240\" role=\"img\" aria-label=\"Raj miner character\" xmlns=\"http://www.w3.org/2000/svg\">\n<defs>\n <linearGradient id=\"suit\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop stop-color=\"#ffd66b\"/><stop offset=\".48\" stop-color=\"#f59e0b\"/><stop offset=\"1\" stop-color=\"#a84b12\"/></linearGradient>\n <linearGradient id=\"face\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop stop-color=\"#ffe0b2\"/><stop offset=\"1\" stop-color=\"#c9824d\"/></linearGradient>\n <linearGradient id=\"helmet\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop stop-color=\"#fff1a8\"/><stop offset=\".5\" stop-color=\"#f4b942\"/><stop offset=\"1\" stop-color=\"#a65c16\"/></linearGradient>\n <linearGradient id=\"glass\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop stop-color=\"#9af7ff\"/><stop offset=\".55\" stop-color=\"#168eae\"/><stop offset=\"1\" stop-color=\"#153b66\"/></linearGradient>\n <radialGradient id=\"glow\"><stop stop-color=\"#facc15\" stop-opacity=\".45\"/><stop offset=\"1\" stop-color=\"#facc15\" stop-opacity=\"0\"/></radialGradient>\n</defs>\n<ellipse cx=\"110\" cy=\"218\" rx=\"78\" ry=\"14\" fill=\"#000\" opacity=\".28\"/>\n<circle cx=\"110\" cy=\"116\" r=\"108\" fill=\"url(#glow)\"/>\n<path d=\"M38 218 Q42 168 77 158 L143 158 Q178 168 182 218Z\" fill=\"url(#suit)\" stroke=\"#713b16\" stroke-width=\"5\"/>\n<path d=\"M78 164 L110 190 L142 164 L151 218 L69 218Z\" fill=\"#243b53\" stroke=\"#f8c65a\" stroke-width=\"5\"/>\n<path d=\"M91 164 L110 190 L129 164\" fill=\"none\" stroke=\"#fff0b0\" stroke-width=\"6\" stroke-linecap=\"round\"/>\n<rect x=\"99\" y=\"143\" width=\"22\" height=\"27\" rx=\"9\" fill=\"url(#face)\"/>\n<path d=\"M58 100 Q55 44 110 40 Q165 44 162 100 L157 132 Q150 165 110 168 Q70 165 63 132Z\" fill=\"url(#face)\" stroke=\"#713b16\" stroke-width=\"5\"/>\n<path d=\"M58 95 Q50 45 110 28 Q170 45 162 95 L148 79 Q110 95 72 79Z\" fill=\"url(#helmet)\" stroke=\"#8b4a17\" stroke-width=\"6\"/>\n<path d=\"M46 88 Q110 70 174 88 L168 103 Q110 91 52 103Z\" fill=\"#f8c34e\" stroke=\"#8b4a17\" stroke-width=\"5\"/>\n<rect x=\"88\" y=\"42\" width=\"44\" height=\"15\" rx=\"7\" fill=\"#fff2b7\" opacity=\".85\"/>\n<path d=\"M76 111 Q91 96 106 111 L106 126 Q91 137 76 126Z\" fill=\"url(#glass)\" stroke=\"#173a54\" stroke-width=\"4\"/>\n<path d=\"M114 111 Q129 96 144 111 L144 126 Q129 137 114 126Z\" fill=\"url(#glass)\" stroke=\"#173a54\" stroke-width=\"4\"/>\n<path d=\"M106 117 L114 117\" stroke=\"#173a54\" stroke-width=\"5\" stroke-linecap=\"round\"/>\n<path d=\"M88 145 Q110 155 132 145\" fill=\"none\" stroke=\"#8a452c\" stroke-width=\"4\" stroke-linecap=\"round\"/>\n<circle cx=\"84\" cy=\"141\" r=\"6\" fill=\"#ef8b71\" opacity=\".55\"/><circle cx=\"136\" cy=\"141\" r=\"6\" fill=\"#ef8b71\" opacity=\".55\"/>\n<path d=\"M72 178 L53 195 L64 207 L84 187 M148 178 L167 195 L156 207 L136 187\" fill=\"none\" stroke=\"#f8c34e\" stroke-width=\"12\" stroke-linecap=\"round\"/>\n<circle cx=\"110\" cy=\"198\" r=\"12\" fill=\"#ffe18a\" stroke=\"#8b4a17\" stroke-width=\"4\"/>\n<path d=\"M105 198 L110 190 L115 198 L110 206Z\" fill=\"#a85d18\"/>\n</svg>";
-  function applyAvatars() {
-    const level = String(user?.level || 'Rookie').toLowerCase();
-    document.querySelectorAll('.character-img, .avatar-circle').forEach(el => {
-      el.innerHTML = avatarMarkup;
-      el.dataset.level = level;
-    });
-  }
+  const $$ = (sel) => document.querySelectorAll(sel);
 
   // Screens
   const screens = {
@@ -35,8 +32,95 @@
     tasks: $('#screen-tasks'),
     rank: $('#screen-rank'),
     airdrop: $('#screen-airdrop'),
-    shop: $('#screen-home') // reuse for now
+    shop: $('#screen-home'),
+    admin: $('#screen-admin')
   };
+
+  // ========== TONCONNECT ==========
+  function initTonConnect() {
+    if (!window.TON_CONNECT_UI) {
+      console.warn('TonConnect UI not loaded');
+      return;
+    }
+    try {
+      tonConnectUI = new TON_CONNECT_UI.TonConnectUI({
+        manifestUrl: window.location.origin + '/tonconnect-manifest.json',
+        buttonRootId: null
+      });
+
+      tonConnectUI.onStatusChange(wallet => {
+        connectedWallet = wallet;
+        updateWalletUI();
+      });
+    } catch (e) {
+      console.error('TonConnect init error', e);
+    }
+  }
+
+  function updateWalletUI() {
+    const btn = $('#btn-wallet');
+    if (connectedWallet) {
+      btn.classList.add('connected');
+      btn.title = 'Wallet Connected';
+    } else {
+      btn.classList.remove('connected');
+      btn.title = 'Connect Wallet';
+    }
+  }
+
+  async function connectWallet() {
+    if (!tonConnectUI) {
+      showError('TonConnect loading... try again');
+      return;
+    }
+    try {
+      if (connectedWallet) {
+        await tonConnectUI.disconnect();
+        connectedWallet = null;
+        updateWalletUI();
+        showError('Wallet disconnected');
+      } else {
+        await tonConnectUI.connectWallet();
+      }
+    } catch (e) {
+      showError('Wallet connect cancelled or failed');
+    }
+  }
+
+  async function payWithTON() {
+    if (!tonConnectUI) {
+      showError('TonConnect not ready');
+      return;
+    }
+    try {
+      if (!connectedWallet) {
+        await tonConnectUI.connectWallet();
+      }
+
+      const transaction = {
+        validUntil: Math.floor(Date.now() / 1000) + 600,
+        messages: [
+          {
+            address: OWNER_TON_ADDRESS,
+            amount: OG_PASS_TON_AMOUNT
+          }
+        ]
+      };
+
+      const result = await tonConnectUI.sendTransaction(transaction);
+      if (result) {
+        // Notify backend
+        await api('/api/buy-premium', { method: 'ton', tx: result.boc || result });
+        showError('Payment sent! OG Pass will activate after confirmation.');
+        $('#modal-ogpass').classList.remove('show');
+        // Optionally refresh user
+        loadUser();
+      }
+    } catch (e) {
+      console.error(e);
+      showError('TON payment cancelled or failed');
+    }
+  }
 
   // ========== API ==========
   async function api(path, body = {}) {
@@ -59,9 +143,6 @@
     if (!user) return;
 
     $('#player-level').textContent = user.level;
-    const playerName = document.querySelector('.player-name');
-    if (playerName) playerName.textContent = user.first_name || user.username || 'Player';
-    applyAvatars();
     $('#balance').textContent = formatNum(user.balance);
     $('#spin-balance').textContent = formatNum(user.balance);
     $('#per-tap').textContent = user.per_tap;
@@ -74,13 +155,11 @@
     $('#tickets').textContent = user.spins;
     $('#rank-name').textContent = user.level;
 
-    // XP bar
     const progress = user.to_next_level > 0
       ? Math.min(100, ((user.balance % 10000) / 10000) * 100)
       : 100;
     $('#xp-fill').style.width = `${progress}%`;
 
-    // Levels list (friends + rank)
     renderLevels();
   }
 
@@ -92,7 +171,7 @@
     if (!user?.levels) return;
     const html = user.levels.map(lvl => `
       <div class="level-item">
-        <div class="level-avatar ${lvl.name.toLowerCase()}">${avatarMarkup}</div>
+        <div class="level-avatar ${lvl.name.toLowerCase()}"></div>
         <div class="level-info">
           <div class="level-name">${lvl.name}</div>
         </div>
@@ -119,16 +198,9 @@
       user = data;
       updateUI();
     } else {
-      // Offline demo mode
       user = {
-        balance: 0,
-        energy: 100,
-        max_energy: 100,
-        per_tap: 1,
-        per_hour: 0,
-        level: 'Rookie',
-        spins: 1,
-        to_next_level: 10000,
+        balance: 0, energy: 100, max_energy: 100, per_tap: 1, per_hour: 0,
+        level: 'Rookie', spins: 1, to_next_level: 10000,
         levels: [
           { name: 'Rookie', forFriend: 1000, premium: 1500 },
           { name: 'Bronze', forFriend: 1500, premium: 2250 },
@@ -155,7 +227,6 @@
     character.classList.add('tapped');
     setTimeout(() => character.classList.remove('tapped'), 100);
 
-    // Floating +1
     const coin = document.createElement('div');
     coin.className = 'floating-coin';
     coin.textContent = `+${user.per_tap}`;
@@ -164,7 +235,6 @@
     character.appendChild(coin);
     setTimeout(() => coin.remove(), 800);
 
-    // Batch taps
     tapQueue++;
     user.energy = Math.max(0, user.energy - 1);
     user.balance += user.per_tap;
@@ -202,14 +272,12 @@
       return;
     }
 
-    // Map segment id to angle (8 segments, 45deg each)
     const segmentAngles = {
       x: 0, battery: 45, hand: 90, watch: 135,
       lightning: 180, coin: 225, wheel: 270, premium: 315
     };
 
     const target = segmentAngles[res.segment] || 0;
-    // Spin multiple full turns + land on segment
     const extra = 5 * 360;
     const final = currentRotation + extra + (360 - target) + (Math.random() * 20 - 10);
     currentRotation = final;
@@ -227,10 +295,9 @@
     }, 4200);
   }
 
-  // Click wheel or ticket to spin
   wheel.addEventListener('click', doSpin);
   $('#buy-spin')?.addEventListener('click', () => {
-    showError('Buy more spins with Stars / TON (coming soon)');
+    openOGPass();
   });
 
   // ========== NAVIGATION ==========
@@ -247,11 +314,14 @@
     });
   });
 
-  // Side icons
   $$('.side-item').forEach(item => {
     item.addEventListener('click', () => {
       const action = item.dataset.action;
-      if (action === 'spin') showScreen('spin');
+      if (action === 'spin') {
+        showScreen('spin');
+        $$('.nav-item').forEach(b => b.classList.remove('active'));
+        $$('.nav-item[data-screen="spin"]')[0]?.classList.add('active');
+      }
       if (action === 'ogpass') openOGPass();
       if (action === 'daily') showError('Daily reward claimed!');
     });
@@ -260,10 +330,6 @@
   function showScreen(name) {
     Object.values(screens).forEach(s => s?.classList.remove('active'));
     if (screens[name]) screens[name].classList.add('active');
-    if (name === 'spin') {
-      $$('.nav-item').forEach(b => b.classList.remove('active'));
-      $$('.nav-item[data-screen="spin"]')[0]?.classList.add('active');
-    }
   }
 
   // ========== OG PASS ==========
@@ -275,47 +341,175 @@
     $('#modal-ogpass').classList.remove('show');
   });
 
+  // Real Stars payment
   $('#pay-stars')?.addEventListener('click', async () => {
-    const res = await api('/api/buy-premium', { method: 'stars' });
-    showError(res?.message || 'Stars payment coming soon. Set up BotFather invoice.');
+    const res = await api('/api/create-stars-invoice', { amount: OG_PASS_STARS });
+    if (res?.invoice_link) {
+      if (tg?.openInvoice) {
+        tg.openInvoice(res.invoice_link, (status) => {
+          if (status === 'paid') {
+            showError('Stars payment successful! OG Pass activated.');
+            $('#modal-ogpass').classList.remove('show');
+            loadUser();
+          } else {
+            showError('Payment ' + status);
+          }
+        });
+      } else {
+        window.open(res.invoice_link, '_blank');
+      }
+    } else {
+      showError(res?.message || 'Stars invoice failed. Check BOT_TOKEN on server.');
+    }
   });
 
-  $('#pay-ton')?.addEventListener('click', async () => {
-    const res = await api('/api/buy-premium', { method: 'ton' });
-    showError(res?.message || 'TON payment via TonConnect coming soon.');
+  // Real TON payment
+  $('#pay-ton')?.addEventListener('click', () => {
+    payWithTON();
   });
+
+  // Wallet buttons
+  $('#btn-wallet')?.addEventListener('click', connectWallet);
+  $('#connect-wallet')?.addEventListener('click', connectWallet);
 
   // Invite
   $('#invite-btn')?.addEventListener('click', () => {
-    const link = `https://t.me/YourBotUsername?start=${user?.referral_code || 'RAJ'}`;
+    const botUsername = 'YourBotUsername'; // change this
+    const link = `https://t.me/${botUsername}?start=${user?.referral_code || 'RAJ'}`;
     if (tg?.openTelegramLink) {
-      tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent('Join Raj Mini App and earn $RAJ!')}`);
+      tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent('Join Raj Mini App and earn $RAJ with me!')}`);
     } else {
       navigator.clipboard?.writeText(link);
       showError('Invite link copied!');
     }
   });
 
-  // Connect wallet
-  $('#connect-wallet')?.addEventListener('click', () => {
-    showError('Wallet connect (TonConnect) will be added. For now just accumulate $RAJ.');
-  });
-
   // Error toast
   function showError(msg) {
     const toast = $('#error-toast');
+    if (!toast) return;
     $('#error-msg').textContent = msg;
     toast.style.display = 'flex';
-    setTimeout(() => { toast.style.display = 'none'; }, 3000);
+    setTimeout(() => { toast.style.display = 'none'; }, 3500);
   }
 
-  // Airdrop link from rank or elsewhere
-  // (optional)
+
+  // ========== ADMIN ==========
+  let isAdminUser = false;
+
+  async function checkAdmin() {
+    const res = await api('/api/admin/check');
+    isAdminUser = !!res?.isAdmin;
+    if (isAdminUser) {
+      // Add secret long-press on avatar or level to open admin
+      const trigger = $('#header-avatar') || $('.avatar-circle');
+      if (trigger) {
+        let pressTimer;
+        trigger.addEventListener('pointerdown', () => {
+          pressTimer = setTimeout(() => openAdmin(), 800);
+        });
+        trigger.addEventListener('pointerup', () => clearTimeout(pressTimer));
+        trigger.addEventListener('pointerleave', () => clearTimeout(pressTimer));
+      }
+      // Also allow triple tap on player level
+      let taps = 0;
+      $('#player-level')?.addEventListener('click', () => {
+        taps++;
+        setTimeout(() => taps = 0, 600);
+        if (taps >= 3) openAdmin();
+      });
+    }
+  }
+
+  async function openAdmin() {
+    if (!isAdminUser) return;
+    showScreen('admin');
+    await loadAdminData();
+  }
+
+  async function loadAdminData() {
+    const stats = await api('/api/admin/stats');
+    if (stats) {
+      $('#a-users').textContent = stats.totalUsers || 0;
+      $('#a-balance').textContent = formatNum(stats.totalBalance || 0);
+      $('#a-premium').textContent = stats.premiumCount || 0;
+      $('#a-spins').textContent = stats.totalSpins || 0;
+    }
+    const list = await api('/api/admin/users');
+    renderAdminUsers(list?.users || []);
+  }
+
+  function renderAdminUsers(users) {
+    const box = $('#admin-users-list');
+    if (!box) return;
+    const q = ($('#admin-search')?.value || '').toLowerCase();
+    const filtered = users.filter(u =>
+      !q || String(u.id).includes(q) || (u.username || '').toLowerCase().includes(q) || (u.first_name || '').toLowerCase().includes(q)
+    );
+    box.innerHTML = filtered.slice(0, 50).map(u => `
+      <div class="admin-user-card" data-id="${u.id}">
+        <div><b>${u.first_name || 'User'}</b> @${u.username || '-'} <span class="uid">${u.id}</span></div>
+        <div class="row">
+          <span>$RAJ: <b>${formatNum(u.balance)}</b></span>
+          <span>Spins: ${u.spins}</span>
+          <span>${u.level}</span>
+          <span>${u.is_premium ? 'PREMIUM' : ''}</span>
+        </div>
+        <button onclick="window.__adminEdit('${u.id}', ${u.balance}, ${u.spins}, ${u.is_premium})">Edit</button>
+        <button class="premium-btn" onclick="window.__adminTogglePremium('${u.id}', ${!u.is_premium})">${u.is_premium ? 'Remove Premium' : 'Make Premium'}</button>
+      </div>
+    `).join('') || '<p style="color:#9e9bb8;text-align:center">No users</p>';
+  }
+
+  window.__adminEdit = async (id, balance, spins, premium) => {
+    const newBal = prompt('New balance', balance);
+    if (newBal === null) return;
+    const newSpins = prompt('New spins', spins);
+    if (newSpins === null) return;
+    await api('/api/admin/update-user', {
+      targetId: id,
+      balance: Number(newBal),
+      spins: Number(newSpins)
+    });
+    loadAdminData();
+    showError('User updated');
+  };
+
+  window.__adminTogglePremium = async (id, makePremium) => {
+    await api('/api/admin/update-user', { targetId: id, is_premium: makePremium });
+    loadAdminData();
+    showError(makePremium ? 'Premium given' : 'Premium removed');
+  };
+
+  $('#admin-close')?.addEventListener('click', () => showScreen('home'));
+  $('#admin-refresh')?.addEventListener('click', loadAdminData);
+  $('#admin-search')?.addEventListener('input', async () => {
+    const list = await api('/api/admin/users');
+    renderAdminUsers(list?.users || []);
+  });
+  $('#btn-give')?.addEventListener('click', async () => {
+    const id = $('#give-id')?.value?.trim();
+    const bal = Number($('#give-balance')?.value || 0);
+    const sp = Number($('#give-spins')?.value || 0);
+    if (!id) return showError('Enter user ID');
+    const res = await api('/api/admin/give', { targetId: id, balance: bal, spins: sp });
+    if (res?.success) {
+      showError('Given successfully');
+      loadAdminData();
+      $('#give-id').value = '';
+      $('#give-balance').value = '';
+      $('#give-spins').value = '';
+    } else {
+      showError(res?.error || 'Failed');
+    }
+  });
 
   // Init
+  initTonConnect();
   loadUser();
+  checkAdmin();
 
-  // Speech bubble random messages
+  // Speech bubble
   const speeches = [
     'Tap like nobody is watching.',
     'Keep stacking $RAJ!',

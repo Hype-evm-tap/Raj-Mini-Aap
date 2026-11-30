@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Raj Mini App</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://unpkg.com/@tonconnect/ui@2.0.9/dist/tonconnect-ui.min.js"></script>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -16,9 +17,9 @@
         <div class="player-level" id="player-level">Rookie</div>
       </div>
       <div class="header-actions">
-        <button class="icon-btn" id="btn-sound" title="Sound">🔊</button>
-        <button class="icon-btn" id="btn-wallet" title="Wallet">💳</button>
-        <div class="avatar-circle"></div>
+        <button class="icon-btn" id="btn-sound" title="Sound"><span class="icon-sound"></span></button>
+        <button class="icon-btn" id="btn-wallet" title="Wallet"><span class="icon-wallet"></span></button>
+        <div class="avatar-circle" id="header-avatar"></div>
       </div>
     </header>
 
@@ -68,7 +69,13 @@
           </div>
 
           <div class="character" id="character">
-            <div class="character-img"></div>
+            <div class="character-img">
+              <div class="char-body"></div>
+              <div class="char-hoodie"></div>
+              <div class="char-eyes"></div>
+              <div class="char-smile"></div>
+              <div class="char-leaves"></div>
+            </div>
             <div class="speech-bubble" id="speech">Tap like nobody is watching.</div>
           </div>
         </div>
@@ -180,7 +187,13 @@
       <!-- RANK SCREEN -->
       <section class="screen" id="screen-rank">
         <div class="rank-character">
-          <div class="character-img large"></div>
+          <div class="character-img large">
+            <div class="char-body"></div>
+            <div class="char-hoodie"></div>
+            <div class="char-eyes"></div>
+            <div class="char-smile"></div>
+            <div class="char-leaves"></div>
+          </div>
           <div class="rank-name" id="rank-name">Rookie</div>
         </div>
         <div class="adv-pass-banner">
@@ -208,6 +221,31 @@
         </div>
       </section>
 
+      <!-- ADMIN SCREEN (only for owner) -->
+      <section class="screen" id="screen-admin">
+        <div class="admin-header">
+          <h2>Admin Panel</h2>
+          <button class="admin-close" id="admin-close">Close</button>
+        </div>
+        <div class="admin-stats" id="admin-stats">
+          <div class="admin-stat"><span>Users</span><b id="a-users">0</b></div>
+          <div class="admin-stat"><span>Total $RAJ</span><b id="a-balance">0</b></div>
+          <div class="admin-stat"><span>Premium</span><b id="a-premium">0</b></div>
+          <div class="admin-stat"><span>Spins</span><b id="a-spins">0</b></div>
+        </div>
+        <div class="admin-actions">
+          <input type="text" id="admin-search" placeholder="Search user id / username" />
+          <button id="admin-refresh">Refresh</button>
+        </div>
+        <div class="admin-give">
+          <input type="text" id="give-id" placeholder="Target User ID" />
+          <input type="number" id="give-balance" placeholder="$RAJ" />
+          <input type="number" id="give-spins" placeholder="Spins" />
+          <button id="btn-give">Give</button>
+        </div>
+        <div class="admin-users" id="admin-users-list"></div>
+      </section>
+
       <!-- OG PASS MODAL -->
       <div class="modal" id="modal-ogpass">
         <div class="modal-content">
@@ -219,9 +257,9 @@
           <div class="pay-label">CHOOSE HOW TO PAY</div>
           <div class="pay-buttons">
             <button class="pay-btn ton" id="pay-ton">1 TON</button>
-            <button class="pay-btn stars" id="pay-stars">★ 100 Stars</button>
+            <button class="pay-btn stars" id="pay-stars">100 Stars</button>
           </div>
-          <button class="close-modal" id="close-ogpass">✕</button>
+          <button class="close-modal" id="close-ogpass">X</button>
         </div>
       </div>
     </main>
